@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Master Pro</title>
+    <style>
+        :root { --primary: #0f172a; --accent: #3b82f6; --success: #22c55e; --danger: #ef4444; --bg: #f1f5f9; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #334155; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+        
+        h1 { text-align: center; color: var(--primary); font-size: 28px; margin-bottom: 30px; border-bottom: 2px solid var(--bg); padding-bottom: 10px; }
+
+        /* Menu de Navegação */
+        .tabs { display: flex; gap: 10px; margin-bottom: 25px; background: #f8fafc; padding: 8px; border-radius: 15px; border: 1px solid #e2e8f0; }
+        .tab-btn { flex: 1; padding: 14px; border: none; background: none; cursor: pointer; font-weight: 700; color: #94a3b8; border-radius: 10px; transition: 0.3s; font-size: 15px; }
+        .tab-btn.active { background: white; color: var(--accent); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15); }
+
+        /* Formulários Grid */
+        .form-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { margin-bottom: 8px; font-weight: 600; font-size: 14px; color: #475569; }
+        input, select { width: 100%; padding: 14px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 16px; outline: none; transition: 0.2s; box-sizing: border-box; }
+        input:focus { border-color: var(--accent); }
+        
+        button { background: var(--accent); color: white; border: none; padding: 16px; border-radius: 10px; cursor: pointer; width: 100%; font-size: 16px; font-weight: 800; transition: 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+        button:active { transform: scale(0.97); }
+        .btn-entry { background: var(--success); }
+        .btn-exit { background: var(--danger); }
+
+        /* Tabelas */
+        .table-wrap { overflow-x: auto; margin-top: 25px; border-radius: 15px; border: 1px solid #e2e8f0; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; background: white; }
+        th { background: #f8fafc; padding: 16px; text-align: left; font-size: 12px; font-weight: 800; color: #64748b; text-transform: uppercase; border-bottom: 2px solid #f1f5f9; }
+        td { padding: 16px; text-align: left; border-bottom: 1px solid #f1f5f9; font-size: 15px; }
+        
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; }
+        .badge-ok { background: #dcfce7; color: #15803d; }
+        .badge-low { background: #fee2e2; color: #b91c1c; }
+        
+        .hidden { display: none; }
+        .alert-pop { background: #dcfce7; color: #166534; padding: 15px; border-radius: 12px; text-align: center; margin-bottom: 20px; font-weight: bold; animation: fadeIn 0.5s; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media print { .tabs, button, .no-print, .form-group, .form-grid { display: none !important; } .container { box-shadow: none; border: none; width: 100%; } table { border: 1px solid #ddd; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📦 Gestão de Stock</h1>
+    
+    <div class="tabs">
+        <button class="tab-btn active" id="btn1" onclick="showTab('produtos')">Novo Produto</button>
+        <button class="tab-btn" id="btn2" onclick="showTab('movi')">Entradas / Saídas</button>
+        <button class="tab-btn" id="btn3" onclick="showTab('relat')">Relatório Mensal</button>
+    </div>
+
+    <div id="produtos" class="tab-content">
+        <div id="msg"></div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Nome do Artigo</label>
+                <input type="text" id="nomeP" placeholder="Ex: Barra de Ferro 12mm">
+            </div>
+            <div class="form-group">
+                <label>Qtd Inicial</label>
+                <input type="number" id="qtdP" placeholder="0">
+            </div>
+        </div>
+        <button onclick="salvarProduto()">Registar no Inventário</button>
+        
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Artigo</th>
+                        <th style="text-align:center">Stock Atual</th>
+                        <th>Estado</th>
+                        <th>Acção</th>
+                    </tr>
+                </thead>
+                <tbody id="corpoProdutos"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="movi" class="tab-content hidden">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Seleccionar Artigo</label>
+                <select id="selProduto"></select>
+            </div>
+            <div class="form-group">
+                <label>Quantidade</label>
+                <input type="number" id="qtdM" placeholder="0">
+            </div>
+        </div>
+        <div class="form-grid">
+            <button class="btn-entry" onclick="regMovi('ENTRADA')">Entrada (+)</button>
+            <button class="btn-exit" onclick="regMovi('SAÍDA')">Saída (-)</button>
+        </div>
+    </div>
+
+    <div id="relat" class="tab-content hidden">
+        <div class="form-group no-print" style="margin-bottom:20px;">
+            <label>Filtrar por Mês:</label>
+            <input type="month" id="mesFiltro" onchange="listarRelatorio()">
+        </div>
+        <div id="areaPrint">
+            <h2 id="titRel" style="text-align:center; color: var(--primary);"></h2>
+            <div class="table-wrap">
+                <table id="tabelaRel">
+                    <thead>
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Artigo</th>
+                            <th>Operação</th>
+                            <th>Qtd</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        <button onclick="window.print()" style="background:var(--primary); margin-top:20px;" class="no-print">Gerar PDF do Mês</button>
+    </div>
+</div>
+
+<script>
+    let db_stock = JSON.parse(localStorage.getItem('app_stock_prod')) || [];
+    let db_logs = JSON.parse(localStorage.getItem('app_stock_logs')) || [];
+
+    function showTab(aba) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(aba).classList.remove('hidden');
+        if(aba === 'produtos') { document.getElementById('btn1').classList.add('active'); renderLista(); }
+        if(aba === 'movi') { document.getElementById('btn2').classList.add('active'); fillSelect(); }
+        if(aba === 'relat') { document.getElementById('btn3').classList.add('active'); }
+    }
+
+    function salvarProduto() {
+        const nome = document.getElementById('nomeP').value;
+        const qtd = parseInt(document.getElementById('qtdP').value);
+
+        if(!nome || isNaN(qtd)) return alert("Preencha o nome e a quantidade inicial!");
+
+        db_stock.push({ id: Date.now(), nome, qtd: qtd });
+        saveData();
+        
+        document.getElementById('msg').innerHTML = '<div class="alert-pop">Artigo registado com sucesso!</div>';
+        setTimeout(() => document.getElementById('msg').innerHTML = '', 2000);
+        
+        document.getElementById('nomeP').value = '';
+        document.getElementById('qtdP').value = '';
+        renderLista();
+    }
+
+    function renderLista() {
+        const tbody = document.getElementById('corpoProdutos');
+        tbody.innerHTML = db_stock.map(p => `
+            <tr>
+                <td><strong>${p.nome}</strong></td>
+                <td style="text-align:center; font-weight:bold; font-size:18px;">${p.qtd}</td>
+                <td><span class="badge ${p.qtd > 5 ? 'badge-ok' : 'badge-low'}">${p.qtd > 5 ? 'DISPONÍVEL' : 'STOCK BAIXO'}</span></td>
+                <td><button onclick="apagarP(${p.id})" style="background:var(--danger); padding:8px; width:auto; font-size:10px;">APAGAR</button></td>
+            </tr>
+        `).join('');
+    }
+
+    function fillSelect() {
+        const sel = document.getElementById('selProduto');
+        sel.innerHTML = db_stock.map(p => `<option value="${p.id}">${p.nome} (Saldo: ${p.qtd})</option>`).join('');
+    }
+
+    function regMovi(tipo) {
+        const id = document.getElementById('selProduto').value;
+        const val = parseInt(document.getElementById('qtdM').value);
+        if(!id || isNaN(val) || val <= 0) return alert("Insira uma quantidade válida!");
+
+        const idx = db_stock.findIndex(p => p.id == id);
+        
+        if(tipo === 'SAÍDA' && db_stock[idx].qtd < val) return alert("Erro: Stock insuficiente para esta saída!");
+
+        db_stock[idx].qtd += (tipo === 'ENTRADA' ? val : -val);
+        
+        const dataH = new Date();
+        db_logs.push({
+            mes: dataH.toISOString().substring(0, 7),
+            data: dataH.toLocaleString('pt-PT'),
+            prod: db_stock[idx].nome,
+            tipo: tipo,
+            qtd: val
+        });
+
+        saveData();
+        alert("Movimentação de " + tipo + " concluída!");
+        document.getElementById('qtdM').value = '';
+        fillSelect();
+    }
+
+    function listarRelatorio() {
+        const m = document.getElementById('mesFiltro').value;
+        const res = db_logs.filter(l => l.mes === m);
+        document.getElementById('titRel').innerText = "Relatório de Movimento: " + m;
+        
+        document.querySelector('#tabelaRel tbody').innerHTML = res.map(l => `
+            <tr>
+                <td>${l.data}</td>
+                <td>${l.prod}</td>
+                <td style="color:${l.tipo === 'ENTRADA' ? 'green' : 'red'}; font-weight:bold">${l.tipo}</td>
+                <td>${l.qtd}</td>
+            </tr>
+        `).join('');
+    }
+
+    function apagarP(id) {
+        if(confirm("Deseja mesmo remover este produto do sistema?")) {
+            db_stock = db_stock.filter(p => p.id !== id);
+            saveData();
+            renderLista();
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem('app_stock_prod', JSON.stringify(db_stock));
+        localStorage.setItem('app_stock_logs', JSON.stringify(db_logs));
+    }
+
+    window.onload = renderLista;
+</script>
+</body>
+</html>
